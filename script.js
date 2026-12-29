@@ -396,7 +396,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 downloadBlob(new Blob([fullText], { type: 'text/plain;charset=utf-8' }), `${outBase}.txt`);
             }
             else if (currentTool === 'pdf-to-word') {
-                // Render every PDF page at its EXACT original width & height inside Word (.doc)
+                // Render every PDF page as compressed JPEG at exact original width & height inside Word (.doc)
                 fileStatus.innerHTML = '<span class="status-spinner"></span>Rendering PDF pages at exact original size...';
                 const data = new Uint8Array(await first.arrayBuffer());
                 const pdf = await pdfjsLib.getDocument({ data }).promise;
@@ -404,30 +404,28 @@ document.addEventListener('DOMContentLoaded', () => {
                 const pageBlocks = [];
                 for (let i = 1; i <= pdf.numPages; i++) {
                     const page = await pdf.getPage(i);
-
-                    // Exact original PDF page dimensions (72 pt = 1 inch)
                     const baseVp = page.getViewport({ scale: 1.0 });
                     const widthIn = (baseVp.width / 72).toFixed(4);
                     const heightIn = (baseVp.height / 72).toFixed(4);
 
-                    // High-res raster image (2.5x for sharp text & icons)
-                    const vp = page.getViewport({ scale: 2.5 });
+                    const vp = page.getViewport({ scale: 2.0 });
                     const canvas = document.createElement('canvas');
                     const ctx = canvas.getContext('2d');
                     canvas.width = vp.width;
                     canvas.height = vp.height;
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
                     await page.render({ canvasContext: ctx, viewport: vp }).promise;
 
-                    const imgData = canvas.toDataURL('image/png');
+                    const imgData = canvas.toDataURL('image/jpeg', 0.90);
                     pageBlocks.push({ imgData, widthIn, heightIn });
                 }
 
-                // Use first page's exact size for the Word document page setup
                 const firstPage = pageBlocks[0];
                 const body = pageBlocks.map((p, i) => `
-                    <div style="width: ${p.widthIn}in; height: ${p.heightIn}in; margin: 0; padding: 0; overflow: hidden; page-break-after: ${i < pageBlocks.length - 1 ? 'always' : 'auto'};">
-                        <img src="${p.imgData}" width="${Math.round(p.widthIn * 96)}" height="${Math.round(p.heightIn * 96)}" style="width: ${p.widthIn}in; height: ${p.heightIn}in; display: block; margin: 0; padding: 0;" alt="Page ${i + 1}" />
-                    </div>
+                    <p style="margin: 0; padding: 0; line-height: 0; page-break-after: ${i < pageBlocks.length - 1 ? 'always' : 'auto'};">
+                        <img src="${p.imgData}" width="${Math.round(p.widthIn * 96)}" height="${Math.round(p.heightIn * 96)}" style="width: ${p.widthIn}in; height: ${p.heightIn}in; display: block;" alt="Page ${i + 1}" />
+                    </p>
                 `).join('');
 
                 const wordHtml = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
@@ -437,14 +435,10 @@ document.addEventListener('DOMContentLoaded', () => {
 <style>
   @page Section1 {
     size: ${firstPage.widthIn}in ${firstPage.heightIn}in;
-    margin: 0in 0in 0in 0in;
-    mso-header-margin: 0in;
-    mso-footer-margin: 0in;
-    mso-paper-source: 0;
+    margin: 0in;
   }
   div.Section1 { page: Section1; margin: 0; padding: 0; }
-  html, body { margin: 0; padding: 0; }
-  p { margin: 0; padding: 0; }
+  html, body { margin: 0; padding: 0; background: #ffffff; }
 </style>
 </head>
 <body><div class="Section1">${body}</div></body>
