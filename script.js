@@ -700,3 +700,60 @@ document.addEventListener('DOMContentLoaded', () => {
         targets.forEach(el => el.classList.add('is-visible'));
     }
 })();
+// =====================================================
+// PEAK MODERN MOTION — Scroll Bar, Card Spotlight & Ripples
+// =====================================================
+(function initPeakMotion() {
+    // 1. Top Scroll-Progress Bar
+    let progressBar = document.getElementById('scrollProgress');
+    if (!progressBar) {
+        progressBar = document.createElement('div');
+        progressBar.id = 'scrollProgress';
+        document.body.prepend(progressBar);
+    }
+    const updateScrollBar = () => {
+        const doc = document.documentElement;
+        const max = doc.scrollHeight - doc.clientHeight;
+        const pct = max > 0 ? (window.scrollY / max) * 100 : 0;
+        progressBar.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+    };
+    window.addEventListener('scroll', updateScrollBar, { passive: true });
+    updateScrollBar();
+
+    // 2. Cursor-Following Spotlight & Subtle 3D Tilt on Tool Cards
+    const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!reducedMotion) {
+        document.querySelectorAll('.tool-card').forEach(card => {
+            card.addEventListener('pointermove', (e) => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                card.style.setProperty('--mx', `${x}px`);
+                card.style.setProperty('--my', `${y}px`);
+
+                const rx = ((y / rect.height) - 0.5) * -4;
+                const ry = ((x / rect.width) - 0.5) * 4;
+                card.style.transform = `perspective(700px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateY(-5px)`;
+            });
+
+            card.addEventListener('pointerleave', () => {
+                card.style.transform = '';
+            });
+        });
+    }
+
+    // 3. Tactile Click Ripple on Primary Buttons & Tabs
+    document.addEventListener('click', (e) => {
+        const btn = e.target.closest('.btn-select, .btn-convert, .tab-btn');
+        if (!btn) return;
+        const rect = btn.getBoundingClientRect();
+        const size = Math.max(rect.width, rect.height);
+        const ripple = document.createElement('span');
+        ripple.className = 'hubnest-ripple';
+        ripple.style.width = ripple.style.height = `${size}px`;
+        ripple.style.left = `${e.clientX - rect.left - size / 2}px`;
+        ripple.style.top = `${e.clientY - rect.top - size / 2}px`;
+        btn.appendChild(ripple);
+        setTimeout(() => ripple.remove(), 580);
+    });
+})();
