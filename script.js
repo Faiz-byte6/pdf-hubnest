@@ -109,6 +109,44 @@ const TOOL_CONFIG = {
     }
 };
 
+// Dropzone Progress Bar Helpers
+function showProgress(label = 'Converting...', percent = null) {
+    const wrap = document.getElementById('progressWrap');
+    const bar = document.getElementById('progressBar');
+    const lbl = document.getElementById('progressLabel');
+    const pct = document.getElementById('progressPercent');
+    if (!wrap || !bar) return;
+
+    wrap.classList.remove('hidden');
+    requestAnimationFrame(() => wrap.classList.add('active'));
+    if (lbl) lbl.textContent = label;
+
+    if (percent === null) {
+        bar.classList.add('indeterminate');
+        if (pct) pct.textContent = '';
+    } else {
+        bar.classList.remove('indeterminate');
+        const clamped = Math.max(0, Math.min(100, Math.round(percent)));
+        bar.style.width = `${clamped}%`;
+        if (pct) pct.textContent = `${clamped}%`;
+    }
+}
+
+function hideProgress() {
+    const wrap = document.getElementById('progressWrap');
+    const bar = document.getElementById('progressBar');
+    if (!wrap) return;
+
+    wrap.classList.remove('active');
+    setTimeout(() => {
+        wrap.classList.add('hidden');
+        if (bar) {
+            bar.classList.remove('indeterminate');
+            bar.style.width = '0%';
+        }
+    }, 220);
+}
+
 // Tools routed through your Node.js -> Gotenberg/LibreOffice backend
 const SERVER_TOOLS = [
     'word-to-pdf',
@@ -184,6 +222,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const pdf = await pdfjsLib.getDocument({ data }).promise;
         const pages = [];
         for (let i = 1; i <= pdf.numPages; i++) {
+            showProgress(`Reading page ${i} of ${pdf.numPages}...`, (i / pdf.numPages) * 100);
             const page = await pdf.getPage(i);
             const content = await page.getTextContent();
             const text = content.items.map(item => item.str).join(' ');
@@ -197,6 +236,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const pdf = await pdfjsLib.getDocument({ data }).promise;
         const images = [];
         for (let i = 1; i <= pdf.numPages; i++) {
+            showProgress(`Rendering page ${i} of ${pdf.numPages}...`, (i / pdf.numPages) * 100);
             const page = await pdf.getPage(i);
             const viewport = page.getViewport({ scale });
             const canvas = document.createElement('canvas');
@@ -250,6 +290,7 @@ document.addEventListener('DOMContentLoaded', () => {
         selectedFiles = [];
         fileInput.value = '';
         fileStatus.textContent = '';
+        hideProgress();
         actionBar.classList.add('hidden');
 
         homeView.classList.add('hidden');
@@ -269,6 +310,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.title = DEFAULT_TITLE;
         window.history.replaceState(null, '', '/');
 
+        hideProgress();
         workspaceView.classList.add('hidden');
         homeView.classList.remove('hidden');
         if (nav) nav.classList.remove('open');
@@ -316,6 +358,7 @@ document.addEventListener('DOMContentLoaded', () => {
         selectedFiles = Array.from(files);
         const summary = selectedFiles.map(f => `${f.name} (${formatBytes(f.size)})`).join(', ');
         fileStatus.textContent = `Ready (${selectedFiles.length}): ${summary}`;
+        hideProgress();
         actionBar.classList.remove('hidden');
     };
 
@@ -339,6 +382,7 @@ document.addEventListener('DOMContentLoaded', () => {
         selectedFiles = [];
         fileInput.value = '';
         fileStatus.textContent = '';
+        hideProgress();
         actionBar.classList.add('hidden');
     });
 
@@ -353,6 +397,8 @@ document.addEventListener('DOMContentLoaded', () => {
             // A. SERVER-SIDE EXACT CONVERSION (Gotenberg / LibreOffice)
             if (SERVER_TOOLS.includes(currentTool)) {
                 fileStatus.innerHTML = '<span class="status-spinner"></span>Converting via LibreOffice engine...';
+                showProgress('Waking server & converting...', null);
+
                 const formData = new FormData();
                 formData.append('file', first);
 
@@ -363,12 +409,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
                 const pdfBlob = await res.blob();
                 downloadBlob(pdfBlob, `${outBase}.pdf`);
+                showProgress('Done!', 100);
                 fileStatus.textContent = 'Done! Your converted PDF has been downloaded.';
                 return;
             }
 
             // B. CLIENT-SIDE TOOLS
             fileStatus.innerHTML = '<span class="status-spinner"></span>Processing your file...';
+            showProgress('Processing file...', null);
             const { PDFDocument, rgb, degrees, StandardFonts } = window.PDFLib;
 
             if (currentTool === 'pdf-to-jpg' || currentTool === 'pdf-to-png') {
@@ -381,6 +429,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     const blob = await (await fetch(images[0])).blob();
                     downloadBlob(blob, `${outBase}.${ext}`);
                 } else {
+                    showProgress('Packaging ZIP archive...', 95);
                     const zip = new JSZip();
                     for (let i = 0; i < images.length; i++) {
                         const base64 = images[i].split(',')[1];
@@ -403,6 +452,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 const pageBlocks = [];
                 for (let i = 1; i <= pdf.numPages; i++) {
+                    showProgress(`Processing page ${i} of ${pdf.numPages}...`, (i / pdf.numPages) * 100);
                     const page = await pdf.getPage(i);
                     const baseVp = page.getViewport({ scale: 1.0 });
                     const widthIn = (baseVp.width / 72).toFixed(4);
@@ -457,6 +507,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             else if (currentTool === 'pdf-to-ppt') {
                 const images = await renderPdfToImages(first, 'image/jpeg', 1.8);
+                showProgress('Building PowerPoint slides...', 92);
                 const pptx = new PptxGenJS();
                 images.forEach(imgData => {
                     const slide = pptx.addSlide();
@@ -471,6 +522,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const pageH = doc.internal.pageSize.getHeight();
 
                 for (let i = 0; i < selectedFiles.length; i++) {
+                    showProgress(`Adding image ${i + 1} of ${selectedFiles.length}...`, ((i + 1) / selectedFiles.length) * 100);
                     if (i > 0) doc.addPage();
                     const dataUrl = await readAsDataURL(selectedFiles[i]);
                     const img = new Image();
@@ -490,8 +542,9 @@ document.addEventListener('DOMContentLoaded', () => {
             else if (currentTool === 'merge-pdf') {
                 if (selectedFiles.length < 2) throw new Error('Please select at least 2 PDF files to merge.');
                 const merged = await PDFDocument.create();
-                for (const file of selectedFiles) {
-                    const bytes = await file.arrayBuffer();
+                for (let i = 0; i < selectedFiles.length; i++) {
+                    showProgress(`Merging file ${i + 1} of ${selectedFiles.length}...`, ((i + 1) / selectedFiles.length) * 100);
+                    const bytes = await selectedFiles[i].arrayBuffer();
                     const pdf = await PDFDocument.load(bytes);
                     const copied = await merged.copyPages(pdf, pdf.getPageIndices());
                     copied.forEach(p => merged.addPage(p));
@@ -502,8 +555,11 @@ document.addEventListener('DOMContentLoaded', () => {
             else if (currentTool === 'split-pdf') {
                 const bytes = await first.arrayBuffer();
                 const src = await PDFDocument.load(bytes);
+                const indices = src.getPageIndices();
                 const zip = new JSZip();
-                for (const i of src.getPageIndices()) {
+                for (let idx = 0; idx < indices.length; idx++) {
+                    const i = indices[idx];
+                    showProgress(`Splitting page ${i + 1} of ${indices.length}...`, ((idx + 1) / indices.length) * 100);
                     const single = await PDFDocument.create();
                     const [page] = await single.copyPages(src, [i]);
                     single.addPage(page);
@@ -549,15 +605,33 @@ document.addEventListener('DOMContentLoaded', () => {
                 downloadBlob(new Blob([out], { type: 'application/pdf' }), `${outBase}-compressed.pdf`);
             }
 
+            showProgress('Done!', 100);
             fileStatus.textContent = 'Done! Your download has started.';
         } catch (err) {
             console.error(err);
+            showProgress('Error during conversion', 0);
             fileStatus.textContent = `Error: ${err.message || 'Could not process this file.'}`;
         } finally {
             convertBtn.disabled = false;
+            setTimeout(hideProgress, 800);
         }
     });
 });
+
+// Live Tool Search Filter
+(function initToolSearch() {
+    const input = document.getElementById('toolSearch');
+    if (!input) return;
+
+    input.addEventListener('input', () => {
+        const q = input.value.trim().toLowerCase();
+        document.querySelectorAll('.tool-card').forEach(card => {
+            const text = card.textContent.toLowerCase();
+            card.style.display = text.includes(q) ? '' : 'none';
+        });
+    });
+})();
+
 // Dark Mode Theme Toggle
 (function initThemeToggle() {
     const btn = document.getElementById('themeToggle');
