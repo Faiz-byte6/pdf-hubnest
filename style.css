@@ -1641,3 +1641,90 @@ html[data-theme="dark"] .tool-card::after {
 .mega-item:hover .mega-col:nth-child(2) { animation-delay: 40ms; }
 .mega-item:hover .mega-col:nth-child(3) { animation-delay: 80ms; }
 .mega-item:hover .mega-col:nth-child(4) { animation-delay: 120ms; }
+/* =====================================================
+   Lightning Click Transition (Electric Launch Effect)
+   ===================================================== */
+#lightningOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10002;
+    pointer-events: none;
+    opacity: 0;
+    overflow: hidden;
+    background: radial-gradient(
+        circle at var(--lx, 50%) var(--ly, 50%),
+        rgba(255, 255, 255, 0.92) 0%,
+        rgba(56, 189, 248, 0.55) 22%,
+        rgba(37, 99, 235, 0.35) 48%,
+        rgba(15, 23, 42, 0.08) 100%
+    );
+}
+
+/* Diagonal electric slash sweep */
+#lightningOverlay::before {
+    content: '';
+    position: absolute;
+    top: -40%;
+    left: -60%;
+    width: 45%;
+    height: 180%;
+    background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(56, 189, 248, 0.4) 35%,
+        rgba(255, 255, 255, 0.95) 50%,
+        rgba(99, 102, 241, 0.45) 65%,
+        transparent 100%
+    );
+    transform: skewX(-24deg) translateX(0);
+    filter: blur(2px);
+}
+
+#lightningOverlay.strike {
+    animation: hubnest-lightning-flash 0.36s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+#lightningOverlay.strike::before {
+    animation: hubnest-lightning-sweep 0.36s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes hubnest-lightning-flash {
+    0%   { opacity: 0; }
+    18%  { opacity: 1; }
+    40%  { opacity: 0.45; }
+    58%  { opacity: 0.85; }
+    100% { opacity: 0; }
+}
+
+@keyframes hubnest-lightning-sweep {
+    0%   { transform: skewX(-24deg) translateX(0); }
+    100% { transform: skewX(-24deg) translateX(460%); }
+}
+
+/* Electric charge surge on the clicked tool card */
+.tool-card.lightning-hit {
+    border-color: #38bdf8 !important;
+    box-shadow:
+        0 0 0 2px rgba(56, 189, 248, 0.8),
+        0 0 28px rgba(56, 189, 248, 0.65),
+        0 0 60px rgba(99, 102, 241, 0.45) !important;
+    transform: scale(0.97) !important;
+}
+
+/* Quick electric arrival glow on the tool workspace */
+#workspaceView.lightning-enter {
+    animation: hubnest-workspace-zap 0.38s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes hubnest-workspace-zap {
+    0% {
+        opacity: 0;
+        transform: scale(0.96);
+        filter: brightness(1.35) drop-shadow(0 0 18px rgba(56, 189, 248, 0.55));
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1);
+        filter: brightness(1) drop-shadow(0 0 0 transparent);
+    }
+}

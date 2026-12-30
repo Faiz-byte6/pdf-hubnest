@@ -318,11 +318,66 @@ document.addEventListener('DOMContentLoaded', () => {
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
-    // Open each tool card in a new tab with clean URL (/tool-name)
-    cards.forEach(card => card.addEventListener('click', () => {
-        window.open(`/${card.dataset.tool}`, '_blank', 'noopener');
+   // Lightning overlay element (created once)
+    let lightningOverlay = document.getElementById('lightningOverlay');
+    if (!lightningOverlay) {
+        lightningOverlay = document.createElement('div');
+        lightningOverlay.id = 'lightningOverlay';
+        document.body.appendChild(lightningOverlay);
+    }
+
+    const triggerLightning = (event, targetEl, onFinish) => {
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduced) {
+            onFinish();
+            return;
+        }
+
+        // Origin of the flash = exact click coordinates
+        const x = event && event.clientX ? `${event.clientX}px` : '50%';
+        const y = event && event.clientY ? `${event.clientY}px` : '50%';
+        lightningOverlay.style.setProperty('--lx', x);
+        lightningOverlay.style.setProperty('--ly', y);
+
+        if (targetEl) targetEl.classList.add('lightning-hit');
+        lightningOverlay.classList.remove('strike');
+        void lightningOverlay.offsetWidth; // restart animation cleanly
+        lightningOverlay.classList.add('strike');
+
+        setTimeout(() => {
+            if (targetEl) targetEl.classList.remove('lightning-hit');
+            onFinish();
+        }, 210);
+    };
+
+    // Open each tool card with a lightning transition (same tab for smooth animation)
+    cards.forEach(card => card.addEventListener('click', (e) => {
+        e.preventDefault();
+        const toolKey = card.dataset.tool;
+        triggerLightning(e, card, () => {
+            openTool(toolKey);
+            workspaceView.classList.remove('lightning-enter');
+            void workspaceView.offsetWidth;
+            workspaceView.classList.add('lightning-enter');
+        });
     }));
 
+    // Also add lightning transition when clicking tools in the "All PDF Tools" mega menu
+    document.querySelectorAll('.mega-col a').forEach(link => {
+        link.addEventListener('click', (e) => {
+            const href = link.getAttribute('href') || '';
+            const slug = href.replace(/^\/+|\/+$/g, '');
+            if (!TOOL_CONFIG[slug]) return;
+            e.preventDefault();
+            if (allToolsMenu) allToolsMenu.classList.remove('open');
+            triggerLightning(e, null, () => {
+                openTool(slug);
+                workspaceView.classList.remove('lightning-enter');
+                void workspaceView.offsetWidth;
+                workspaceView.classList.add('lightning-enter');
+            });
+        });
+    });
     if (backBtn) backBtn.addEventListener('click', goHome);
     if (homeLogo) homeLogo.addEventListener('click', goHome);
     if (navHome) navHome.addEventListener('click', goHome);
