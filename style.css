@@ -1105,3 +1105,417 @@ html[data-theme="dark"] .faq-item[open] {
     color: var(--primary);
     transform: translateY(-1px);
 }
+/* Soft ambient glow behind hero */
+.hero {
+    position: relative;
+    overflow: hidden;
+}
+
+.hero::before {
+    content: '';
+    position: absolute;
+    top: -120px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(860px, 110vw);
+    height: 360px;
+    background: radial-gradient(circle, rgba(37, 99, 235, 0.14) 0%, rgba(99, 102, 241, 0.08) 40%, transparent 72%);
+    pointer-events: none;
+    z-index: -1;
+}
+
+html[data-theme="dark"] .hero::before {
+    background: radial-gradient(circle, rgba(59, 130, 246, 0.22) 0%, rgba(99, 102, 241, 0.12) 42%, transparent 72%);
+}
+/* Tool Search Bar */
+.tool-search-wrap {
+    position: relative;
+    max-width: 420px;
+    margin: 22px auto 0;
+}
+
+.tool-search-wrap i {
+    position: absolute;
+    left: 15px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    pointer-events: none;
+    font-size: 0.92rem;
+}
+
+.tool-search {
+    width: 100%;
+    padding: 12px 16px 12px 42px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: 0.94rem;
+    box-shadow: var(--shadow);
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.tool-search:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.14);
+}
+/* Floating Toast Notification */
+.hubnest-toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: #0f172a;
+    color: #f8fafc;
+    padding: 12px 18px;
+    border-radius: 12px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    box-shadow: 0 16px 32px -8px rgba(0, 0, 0, 0.35);
+    border: 1px solid #334155;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    z-index: 10000;
+    opacity: 0;
+    transform: translateY(12px);
+    pointer-events: none;
+    transition: opacity 0.22s ease, transform 0.22s var(--ease);
+}
+
+.hubnest-toast.show {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.hubnest-toast.success { border-left: 4px solid #10b981; }
+.hubnest-toast.error   { border-left: 4px solid #ef4444; }
+.hubnest-toast.info    { border-left: 4px solid #3b82f6; }
+
+@media (max-width: 640px) {
+    .hubnest-toast {
+        left: 16px;
+        right: 16px;
+        bottom: 16px;
+    }
+}
+/* Text Selection & Scrollbar Polish */
+::selection {
+    background: rgba(37, 99, 235, 0.2);
+    color: var(--text);
+}
+
+::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+
+::-webkit-scrollbar-track {
+    background: var(--bg);
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--border-strong);
+    border-radius: 999px;
+    border: 2px solid var(--bg);
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--muted);
+}
+/* =====================================================
+   Animated Dropzone Progress Bar
+   ===================================================== */
+.progress-wrap {
+    width: 100%;
+    max-width: 460px;
+    margin: 14px auto 0;
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 0.2s ease, transform 0.2s var(--ease);
+}
+
+.progress-wrap.active {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.progress-track {
+    width: 100%;
+    height: 8px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    overflow: hidden;
+    position: relative;
+}
+
+.progress-bar {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--primary), var(--indigo), #06b6d4, var(--primary));
+    background-size: 200% 100%;
+    animation: hubnest-gradient-move 1.6s linear infinite;
+    transition: width 0.28s var(--ease);
+}
+
+/* Indeterminate sliding bar for Gotenberg / unknown duration */
+.progress-bar.indeterminate {
+    width: 45% !important;
+    position: absolute;
+    left: 0;
+    top: 0;
+    animation: hubnest-indeterminate 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite,
+               hubnest-gradient-move 1.6s linear infinite;
+}
+
+.progress-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--muted);
+    margin-top: 6px;
+    font-variant-numeric: tabular-nums;
+}
+
+@keyframes hubnest-gradient-move {
+    0%   { background-position: 0% 50%; }
+    100% { background-position: 200% 50%; }
+}
+
+@keyframes hubnest-indeterminate {
+    0%   { left: -45%; }
+    100% { left: 100%; }
+}
+/* =====================================================
+   Modern Full-Site Transitions & Motion System
+   ===================================================== */
+
+/* 1. Smooth Page & View Transitions */
+@keyframes hubnest-fade-up {
+    from {
+        opacity: 0;
+        transform: translateY(18px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes hubnest-scale-in {
+    from {
+        opacity: 0;
+        transform: scale(0.97) translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+/* Smooth entrance for Hero elements */
+.hero .trust-pill {
+    animation: hubnest-fade-up 0.55s var(--ease) both;
+}
+.hero h1 {
+    animation: hubnest-fade-up 0.65s var(--ease) 0.08s both;
+}
+.hero p {
+    animation: hubnest-fade-up 0.65s var(--ease) 0.16s both;
+}
+.hero .tool-search-wrap {
+    animation: hubnest-fade-up 0.65s var(--ease) 0.22s both;
+}
+
+/* Smooth Workspace open animation */
+#workspaceView:not(.hidden) {
+    animation: hubnest-scale-in 0.38s var(--ease) both;
+}
+
+#homeView:not(.hidden) {
+    animation: hubnest-fade-up 0.32s var(--ease) both;
+}
+
+/* 2. Staggered Scroll-Reveal for Sections & Cards */
+.reveal {
+    opacity: 0;
+    transform: translateY(22px);
+    transition: opacity 0.6s var(--ease), transform 0.6s var(--ease);
+    will-change: opacity, transform;
+}
+
+.reveal.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* 3. Elevated Tool Card Hover Sheen & Lift */
+.tool-card {
+    overflow: hidden;
+    will-change: transform, box-shadow;
+}
+
+.tool-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        120deg,
+        transparent 30%,
+        rgba(37, 99, 235, 0.07) 50%,
+        transparent 70%
+    );
+    transform: translateX(-100%);
+    transition: transform 0.65s var(--ease);
+    pointer-events: none;
+}
+
+html[data-theme="dark"] .tool-card::before {
+    background: linear-gradient(
+        120deg,
+        transparent 30%,
+        rgba(96, 165, 250, 0.11) 50%,
+        transparent 70%
+    );
+}
+
+.tool-card:hover::before {
+    transform: translateX(100%);
+}
+
+/* 4. Interactive Press / Tactile Feedback on All Buttons */
+.btn-select,
+.btn-convert,
+.btn-clear,
+.tab-btn,
+.back-btn,
+.theme-toggle,
+.mobile-menu-btn {
+    transition: transform 0.16s var(--ease), box-shadow 0.2s ease, background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.btn-select:active,
+.btn-convert:active,
+.btn-clear:active,
+.tab-btn:active,
+.back-btn:active,
+.theme-toggle:active {
+    transform: scale(0.96);
+}
+
+/* 5. Smooth Animated Theme Switch (Light <-> Dark) */
+html,
+body,
+header,
+.tool-card,
+.seo-card,
+.faq-item,
+.dropzone,
+.legal-page,
+.mega-dropdown {
+    transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+/* 6. Smooth Header Elevation on Scroll */
+header.scrolled {
+    box-shadow: 0 8px 24px -10px rgba(15, 23, 42, 0.12);
+    border-bottom-color: var(--border-strong);
+}
+
+html[data-theme="dark"] header.scrolled {
+    box-shadow: 0 10px 28px -10px rgba(0, 0, 0, 0.55);
+}
+
+/* 7. Shimmering Gradient Headline Accent */
+@keyframes hubnest-text-shimmer {
+    0%   { background-position: 0% 50%; }
+    50%  { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+
+.hero h1 span {
+    background-size: 200% 200%;
+    animation: hubnest-text-shimmer 5s ease infinite;
+}
+
+/* 8. Smooth FAQ Content Reveal */
+.faq-item[open] p {
+    animation: hubnest-fade-up 0.28s var(--ease) both;
+}
+
+/* 9. Subtle Floating Upload Icon Inside Dropzone */
+@keyframes hubnest-float {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-5px); }
+}
+
+.dropzone:hover .upload-ico,
+.dropzone.dragover .upload-ico {
+    animation: hubnest-float 1.2s ease-in-out infinite;
+}
+/* =====================================================
+   Lightweight Animated Gradient Mesh Background
+   ===================================================== */
+body {
+    position: relative;
+}
+
+body::before {
+    content: '';
+    position: fixed;
+    inset: -15%;
+    z-index: -2;
+    pointer-events: none;
+    background:
+        radial-gradient(45% 45% at 18% 20%, rgba(37, 99, 235, 0.11) 0%, transparent 70%),
+        radial-gradient(40% 40% at 82% 16%, rgba(99, 102, 241, 0.10) 0%, transparent 70%),
+        radial-gradient(45% 45% at 75% 82%, rgba(6, 182, 212, 0.08) 0%, transparent 70%),
+        radial-gradient(38% 38% at 22% 85%, rgba(79, 70, 229, 0.07) 0%, transparent 70%);
+    filter: blur(48px);
+    will-change: transform;
+    animation: hubnest-mesh-drift 18s ease-in-out infinite alternate;
+}
+
+html[data-theme="dark"] body::before {
+    background:
+        radial-gradient(45% 45% at 18% 20%, rgba(59, 130, 246, 0.18) 0%, transparent 70%),
+        radial-gradient(40% 40% at 82% 16%, rgba(99, 102, 241, 0.16) 0%, transparent 70%),
+        radial-gradient(45% 45% at 75% 82%, rgba(6, 182, 212, 0.12) 0%, transparent 70%),
+        radial-gradient(38% 38% at 22% 85%, rgba(139, 92, 246, 0.12) 0%, transparent 70%);
+}
+
+@keyframes hubnest-mesh-drift {
+    0% {
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+    50% {
+        transform: translate3d(2%, -2%, 0) scale(1.04);
+    }
+    100% {
+        transform: translate3d(-2%, 2%, 0) scale(1.02);
+    }
+}
+
+/* Keep sticky header and cards crisp above the mesh */
+.tool-card,
+.seo-card,
+.faq-item,
+.legal-page,
+.dropzone {
+    position: relative;
+    z-index: 1;
+}
+
+/* Subtle glass feel on cards so the mesh gently shows through edges */
+html[data-theme="dark"] .tool-card,
+html[data-theme="dark"] .seo-card,
+html[data-theme="dark"] .faq-item {
+    background: rgba(15, 23, 42, 0.86);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}

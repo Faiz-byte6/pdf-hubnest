@@ -657,3 +657,46 @@ document.addEventListener('DOMContentLoaded', () => {
         syncIcon();
     });
 })();
+// =====================================================
+// Modern Scroll-Reveal & Sticky Header Transitions
+// =====================================================
+(function initModernMotion() {
+    // 1. Sticky header shadow when scrolling
+    const header = document.querySelector('header');
+    if (header) {
+        const onScroll = () => {
+            header.classList.toggle('scrolled', window.scrollY > 12);
+        };
+        window.addEventListener('scroll', onScroll, { passive: true });
+        onScroll();
+    }
+
+    // 2. Staggered reveal on tool cards, guide steps, FAQ items & footer
+    const targets = document.querySelectorAll('.tool-card, .seo-card, .step-box, .faq-item, .ad-wrap');
+    if (!targets.length) return;
+
+    targets.forEach((el, idx) => {
+        el.classList.add('reveal');
+        // Fast staggered delay for cards so they cascade smoothly
+        if (el.classList.contains('tool-card')) {
+            el.style.transitionDelay = `${Math.min((idx % 4) * 55, 220)}ms`;
+        } else if (el.classList.contains('step-box')) {
+            el.style.transitionDelay = `${(idx % 3) * 80}ms`;
+        }
+    });
+
+    if ('IntersectionObserver' in window) {
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('is-visible');
+                    observer.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.08, rootMargin: '0px 0px -24px 0px' });
+
+        targets.forEach(el => observer.observe(el));
+    } else {
+        targets.forEach(el => el.classList.add('is-visible'));
+    }
+})();
