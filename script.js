@@ -558,3 +558,28 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 });
+// Dark Mode Theme Toggle
+(function initThemeToggle() {
+    const btn = document.getElementById('themeToggle');
+    const icon = document.getElementById('themeIcon');
+    if (!btn) return;
+
+    function syncIcon() {
+        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        if (icon) {
+            icon.className = isDark ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+        }
+        btn.setAttribute('aria-label', isDark ? 'Switch to light mode' : 'Switch to dark mode');
+        btn.title = isDark ? 'Switch to light mode' : 'Switch to dark mode';
+    }
+
+    syncIcon();
+
+    btn.addEventListener('click', () => {
+        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        const next = isDark ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        localStorage.setItem('hubnest-theme', next);
+        syncIcon();
+    });
+})();
