@@ -21,62 +21,6 @@ app.use(express.static(path.join(__dirname)));
  * - Clamps margins so LibreOffice font substitution never clips the right edge
  * - Forces tables to autofit within page width (no horizontal overflow)
  */
-async function normalizeDocxBuffer(buffer) {
-    try {
-        const zip = await JSZip.loadAsync(buffer);
-        const docXmlFile = zip.file('word/document.xml');
-        if (!docXmlFile) return buffer;
-
-        let xml = await docXmlFile.async('string');
-
-        // 1. Force A4 page size (11906 x 16838 twips) in all <w:pgSz> tags
-        xml = xml.replace(
-            /<w:pgSz\b[^>]*\/>/g,
-            '<w:pgSz w:w="11906" w:h="16838"/>'
-        );
-
-        // 2. Enforce safe margins (0.5 in = 720 twips left/right/top/bottom)
-        xml = xml.replace(
-            /<w:pgMar\b[^>]*\/>/g,
-            '<w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720" w:header="360" w:footer="360" w:gutter="0"/>'
-        );
-
-        // 3. Prevent wide Word tables from overflowing off the right side
-        xml = xml.replace(
-            /<w:tblW\b[^>]*\/>/g,
-            '<w:tblW w:w="5000" w:type="pct"/>'
-        );
-
-        // 4. Replace Windows-only fonts that stretch wider in Linux LibreOffice
-        xml = xml
-            .replace(/\bCalibri\b/g, 'Arial')
-            .replace(/\bAptos\b/g, 'Arial')
-            .replace(/\bSegoe UI\b/g, 'Arial');
-
-        zip.file('word/document.xml', xml);
-
-        // Also update default font in word/styles.xml if present
-        const stylesFile = zip.file('word/styles.xml');
-        if (stylesFile) {
-            let stylesXml = await stylesFile.async('string');
-            stylesXml = stylesXml
-                .replace(/\bCalibri\b/g, 'Arial')
-                .replace(/\bAptos\b/g, 'Arial')
-                .replace(/\bSegoe UI\b/g, 'Arial');
-            zip.file('word/styles.xml', stylesXml);
-        }
-
-        return await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
-    } catch (e) {
-        console.warn('DOCX normalization skipped:', e.message);
-        return buffer;
-    }
-}
-
-/**
- * Automatically fixes HTML-based .doc files (including page-as-image exports)
- * so images and content scale cleanly to fit A4 with zero right-edge clipping.
- */
 function normalizeHtmlDocBuffer(buffer) {
     const text = buffer.toString('utf8');
     // Only touch HTML-based .doc files (skip binary OLE2 .doc files)
@@ -86,21 +30,23 @@ function normalizeHtmlDocBuffer(buffer) {
 
     const fitCss = `
 <style>
-  @page { size: A4 portrait; margin: 0; }
+  @page { size: A4 portrait; margin: 0.35in; }
   html, body {
     margin: 0 !important;
     padding: 0 !important;
     width: 100% !important;
     background: #ffffff !important;
-    text-align: center !important;
+  }
+  p {
+    margin: 0 0 8px 0 !important;
+    padding: 0 !important;
+    page-break-inside: avoid !important;
   }
   img {
-    max-width: 210mm !important;
-    max-height: 296mm !important;
-    width: auto !important;
+    max-width: 100% !important;
+    width: 100% !important;
     height: auto !important;
     display: block !important;
-    margin: 0 auto !important;
   }
   table {
     max-width: 100% !important;
@@ -109,21 +55,20 @@ function normalizeHtmlDocBuffer(buffer) {
 </style>`;
 
     let updated = text;
+
+    // Strip fixed dimensions that cause right-edge clipping or bottom slicing
+    updated = updated.replace(/\s*(width|height)=["']?[^"'\s>]+["']?/gi, '');
+    updated = updated.replace(/(max-width|max-height|min-width|min-height|width|height)\s*:\s*[^;"}]+;?/gi, '');
+    updated = updated.replace(/overflow\s*:\s*[^;"}]+;?/gi, '');
+
     if (/<\/head>/i.test(updated)) {
         updated = updated.replace(/<\/head>/i, `${fitCss}\n</head>`);
     } else {
         updated = `${fitCss}\n${updated}`;
     }
 
-    // Remove hardcoded pixel/inch widths on <img> that force overflow
-    updated = updated.replace(/(<img\b[^>]*?)\s+width=["']?\d+["']?/gi, '$1');
-    updated = updated.replace(/(<img\b[^>]*?)\s+height=["']?\d+["']?/gi, '$1');
-    updated = updated.replace(/width:\s*[\d.]+in;?/gi, 'max-width: 210mm; width: auto;');
-    updated = updated.replace(/height:\s*[\d.]+in;?/gi, 'max-height: 296mm; height: auto;');
-
     return Buffer.from(updated, 'utf8');
 }
-
 app.post('/api/convert', upload.single('file'), async (req, res) => {
     try {
         if (!req.file) {
