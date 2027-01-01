@@ -91,13 +91,13 @@ function normalizeHtmlDocBuffer(buffer) {
     margin: 0 !important;
     padding: 0 !important;
     width: 100% !important;
-    max-width: 100% !important;
-    overflow: hidden !important;
     background: #ffffff !important;
+    text-align: center !important;
   }
   img {
-    max-width: 100% !important;
-    width: 100% !important;
+    max-width: 210mm !important;
+    max-height: 296mm !important;
+    width: auto !important;
     height: auto !important;
     display: block !important;
     margin: 0 auto !important;
@@ -115,11 +115,11 @@ function normalizeHtmlDocBuffer(buffer) {
         updated = `${fitCss}\n${updated}`;
     }
 
-    // Remove hardcoded pixel/inch widths on <img> that force right-edge overflow in LibreOffice
+    // Remove hardcoded pixel/inch widths on <img> that force overflow
     updated = updated.replace(/(<img\b[^>]*?)\s+width=["']?\d+["']?/gi, '$1');
     updated = updated.replace(/(<img\b[^>]*?)\s+height=["']?\d+["']?/gi, '$1');
-    updated = updated.replace(/width:\s*[\d.]+in;?/gi, 'width: 100%;');
-    updated = updated.replace(/height:\s*[\d.]+in;?/gi, 'height: auto;');
+    updated = updated.replace(/width:\s*[\d.]+in;?/gi, 'max-width: 210mm; width: auto;');
+    updated = updated.replace(/height:\s*[\d.]+in;?/gi, 'max-height: 296mm; height: auto;');
 
     return Buffer.from(updated, 'utf8');
 }
