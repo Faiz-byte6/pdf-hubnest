@@ -2,6 +2,7 @@ const express = require('express');
 const multer = require('multer');
 const cors = require('cors');
 const path = require('path');
+const JSZip = require('jszip');
 
 const app = express();
 const upload = multer({
@@ -14,17 +15,83 @@ const GOTENBERG_URL = process.env.GOTENBERG_URL || 'http://localhost:3000';
 app.use(cors());
 app.use(express.static(path.join(__dirname)));
 
+/**
+ * Automatically normalizes any uploaded .docx in memory before Gotenberg converts it:
+ * - Forces A4 page size (8.27" x 11.69")
+ * - Clamps margins so LibreOffice font substitution never clips the right edge
+ * - Forces tables to autofit within page width (no horizontal overflow)
+ */
+async function normalizeDocxBuffer(buffer) {
+    try {
+        const zip = await JSZip.loadAsync(buffer);
+        const docXmlFile = zip.file('word/document.xml');
+        if (!docXmlFile) return buffer;
+
+        let xml = await docXmlFile.async('string');
+
+        // 1. Force A4 page size (11906 x 16838 twips) in all <w:pgSz> tags
+        xml = xml.replace(
+            /<w:pgSz\b[^>]*\/>/g,
+            '<w:pgSz w:w="11906" w:h="16838"/>'
+        );
+
+        // 2. Enforce safe margins (0.5 in = 720 twips left/right/top/bottom)
+        xml = xml.replace(
+            /<w:pgMar\b[^>]*\/>/g,
+            '<w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720" w:header="360" w:footer="360" w:gutter="0"/>'
+        );
+
+        // 3. Prevent wide Word tables from overflowing off the right side
+        xml = xml.replace(
+            /<w:tblW\b[^>]*\/>/g,
+            '<w:tblW w:w="5000" w:type="pct"/>'
+        );
+
+        // 4. Replace Windows-only fonts that stretch wider in Linux LibreOffice
+        xml = xml
+            .replace(/\bCalibri\b/g, 'Arial')
+            .replace(/\bAptos\b/g, 'Arial')
+            .replace(/\bSegoe UI\b/g, 'Arial');
+
+        zip.file('word/document.xml', xml);
+
+        // Also update default font in word/styles.xml if present
+        const stylesFile = zip.file('word/styles.xml');
+        if (stylesFile) {
+            let stylesXml = await stylesFile.async('string');
+            stylesXml = stylesXml
+                .replace(/\bCalibri\b/g, 'Arial')
+                .replace(/\bAptos\b/g, 'Arial')
+                .replace(/\bSegoe UI\b/g, 'Arial');
+            zip.file('word/styles.xml', stylesXml);
+        }
+
+        return await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
+    } catch (e) {
+        console.warn('DOCX normalization skipped:', e.message);
+        return buffer;
+    }
+}
+
 app.post('/api/convert', upload.single('file'), async (req, res) => {
     try {
         if (!req.file) {
             return res.status(400).json({ error: 'No file uploaded' });
         }
 
+        let fileBuffer = req.file.buffer;
+        const ext = path.extname(req.file.originalname).toLowerCase();
+
+        // Automatically fix page size, margins, tables & font metrics for .docx files
+        if (ext === '.docx') {
+            fileBuffer = await normalizeDocxBuffer(fileBuffer);
+        }
+
         const formData = new FormData();
-        const blob = new Blob([req.file.buffer], { type: req.file.mimetype });
+        const blob = new Blob([fileBuffer], { type: req.file.mimetype });
         formData.append('files', blob, req.file.originalname);
 
-        // Gotenberg 9 LibreOffice parameters (no duplicates, no legacy names)
+        // Gotenberg 9 LibreOffice parameters
         formData.append('nativeLosslessImageCompression', 'true');
         formData.append('nativeQuality', '100');
         formData.append('nativeReduceImageResolution', 'false');
@@ -56,7 +123,7 @@ app.post('/api/convert', upload.single('file'), async (req, res) => {
     }
 });
 
-// Serve index.html for clean tool URLs (fixes blank/404 page when opening tools in a new tab)
+// Serve index.html for clean tool URLs
 const TOOL_SLUGS = [
     'word-to-pdf', 'excel-to-pdf', 'ppt-to-pdf', 'jpg-to-pdf', 'html-to-pdf',
     'pdf-to-word', 'pdf-to-jpg', 'pdf-to-png', 'pdf-to-excel', 'pdf-to-ppt',
