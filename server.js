@@ -33,7 +33,14 @@ app.post('/api/convert', upload.single('file'), async (req, res) => {
         // Preserve exact layout & form fields from Word
         formData.append('exportFormFields', 'false');
         formData.append('singlePage', 'false');
-
+        formData.append('nativePageRanges', '');
+formData.append('exportFormFields', 'false');
+formData.append('singlePageSheets', 'false');
+formData.append('losslessImageCompression', 'true');
+formData.append('quality', '100');
+formData.append('paperWidth', '8.27');  // Exact A4 width in inches
+formData.append('paperHeight', '11.69'); // Exact A4 height in inches
+        
         const response = await fetch(`${GOTENBERG_URL}/forms/libreoffice/convert`, {
             method: 'POST',
             body: formData
