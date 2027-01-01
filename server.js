@@ -24,23 +24,15 @@ app.post('/api/convert', upload.single('file'), async (req, res) => {
         const blob = new Blob([req.file.buffer], { type: req.file.mimetype });
         formData.append('files', blob, req.file.originalname);
 
-        // Gotenberg 9 renamed LibreOffice parameters
+        // Gotenberg 9 LibreOffice parameters (no duplicates, no legacy names)
         formData.append('nativeLosslessImageCompression', 'true');
         formData.append('nativeQuality', '100');
         formData.append('nativeReduceImageResolution', 'false');
         formData.append('nativeMaxImageResolution', '300');
-
-        // Preserve exact layout & form fields from Word
+        formData.append('nativePages', '');
         formData.append('exportFormFields', 'false');
         formData.append('singlePage', 'false');
-        formData.append('nativePageRanges', '');
-formData.append('exportFormFields', 'false');
-formData.append('singlePageSheets', 'false');
-formData.append('losslessImageCompression', 'true');
-formData.append('quality', '100');
-formData.append('paperWidth', '8.27');  // Exact A4 width in inches
-formData.append('paperHeight', '11.69'); // Exact A4 height in inches
-        
+
         const response = await fetch(`${GOTENBERG_URL}/forms/libreoffice/convert`, {
             method: 'POST',
             body: formData
@@ -77,6 +69,7 @@ TOOL_SLUGS.forEach((slug) => {
         res.sendFile(path.join(__dirname, 'index.html'));
     });
 });
+
 // Lightweight health ping to wake up Gotenberg before the user hits Convert
 app.get('/api/health', async (req, res) => {
     try {
