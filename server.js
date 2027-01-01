@@ -73,6 +73,57 @@ async function normalizeDocxBuffer(buffer) {
     }
 }
 
+/**
+ * Automatically fixes HTML-based .doc files (including page-as-image exports)
+ * so images and content scale cleanly to fit A4 with zero right-edge clipping.
+ */
+function normalizeHtmlDocBuffer(buffer) {
+    const text = buffer.toString('utf8');
+    // Only touch HTML-based .doc files (skip binary OLE2 .doc files)
+    if (!/<html/i.test(text.slice(0, 500))) {
+        return buffer;
+    }
+
+    const fitCss = `
+<style>
+  @page { size: A4 portrait; margin: 0; }
+  html, body {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+    background: #ffffff !important;
+  }
+  img {
+    max-width: 100% !important;
+    width: 100% !important;
+    height: auto !important;
+    display: block !important;
+    margin: 0 auto !important;
+  }
+  table {
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+</style>`;
+
+    let updated = text;
+    if (/<\/head>/i.test(updated)) {
+        updated = updated.replace(/<\/head>/i, `${fitCss}\n</head>`);
+    } else {
+        updated = `${fitCss}\n${updated}`;
+    }
+
+    // Remove hardcoded pixel/inch widths on <img> that force right-edge overflow in LibreOffice
+    updated = updated.replace(/(<img\b[^>]*?)\s+width=["']?\d+["']?/gi, '$1');
+    updated = updated.replace(/(<img\b[^>]*?)\s+height=["']?\d+["']?/gi, '$1');
+    updated = updated.replace(/width:\s*[\d.]+in;?/gi, 'width: 100%;');
+    updated = updated.replace(/height:\s*[\d.]+in;?/gi, 'height: auto;');
+
+    return Buffer.from(updated, 'utf8');
+}
+
 app.post('/api/convert', upload.single('file'), async (req, res) => {
     try {
         if (!req.file) {
@@ -82,9 +133,11 @@ app.post('/api/convert', upload.single('file'), async (req, res) => {
         let fileBuffer = req.file.buffer;
         const ext = path.extname(req.file.originalname).toLowerCase();
 
-        // Automatically fix page size, margins, tables & font metrics for .docx files
+        // Automatically fix page size, margins, tables, images & font metrics
         if (ext === '.docx') {
             fileBuffer = await normalizeDocxBuffer(fileBuffer);
+        } else if (ext === '.doc' || ext === '.html' || ext === '.htm') {
+            fileBuffer = normalizeHtmlDocBuffer(fileBuffer);
         }
 
         const formData = new FormData();
